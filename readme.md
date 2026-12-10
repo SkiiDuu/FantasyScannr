@@ -1,37 +1,49 @@
-https://fantasyscannr.web.app/
-*ONLY COMPATIBLE WITH NFL "SLEEPER" FANTASY LEAGUES*
+# FantasyScannr
 
-Simply change the currentYearID variable to your desired league ID
+[FantasyScannr](https://fantasyscannr.web.app/) is a fantasy football analytics website that uses the [Sleeper API](https://docs.sleeper.com/) to retrieve league data and transform it into meaningful statistics, historical records, and insights.
 
-.
-.
-.
+**Use your own league:** FantasyScannr supports custom Sleeper leagues. Simply enter any Sleeper League ID to retrieve and explore statistics for your own league.
 
-Current TODO:
-    <br />-LEAGUE DATA
-        <br />> use current team names in the table, but have a chart at the bottom of past owners and what years they controled the team for, also add an '*' for teams that did not exist in lesser team years.
-        <br />> rememberr that i added a average index in teamsTotals in order to fill in years where there were less teams, (also maybe add to readme that if your league has varied number of teams year to year to "opt" in or out of averaging the league for the extra teams)
-        <br />> Topics in table: fpts, fptsA, wins, losses, champs, pwins, plosses, trades, 
-    <br /> <br />- ROSTERS
-        <br />> add emoji to champions per year
+## Pages & Features
 
-Assumptions: 
-    <br />- The league uses Sleeper
-    <br />- users in the league dont switch teams slots at all, meaning if they left the league and came back in a different year they are still in the same "slot" that they were in before
-    <br />- best results for head-to-head and playoff stats requires that your league playoffs start on 15, end week 17, 6-8 teams make the playoffs 
-    <br />- The NFL doesnt add/subtract weeks from the regular season
+### Rosters
+View the rosters for every franchise throughout the history of the league. Select a specific year and week to see how each team's roster looked at that point in time.
 
-known needed fixes:
-    <br />-fixup the main.js file with the years and years codes situation\
-    <br />-find the correct way to do the right franchises and stuff (the roster_id meathod is bad for poritibility)
-    <br />-add past names, in the users fetch part
-    <br />-due to things like matchups using roster_id to id differnt people, maybe add in a variable that tracks which name is associated with that id number per year, like if someone changes roster_id's for some reason......
-   <br /> - in leagueSettings the array is of length 2026 because leagueSettings[year] makes it of year legnth and not of years.length length, this issue is integreated with much of the logic within the displayRosters function.
-    <br />- make the website only fetch the rosters of the league once (ie. not everytime you open rosters, or h2h, etc, but once when you open the website)
-    <br />- Add champion logo next to teams that won per year in rosters
-   <br /> - Hosting the website...
+### Head-to-Head
+Explore the matchup history between any two teams. View historical head-to-head results and compare how franchises have performed against each other over the years.
 
-known "un-needed" fixes:
-   <br /> - add text box page on the final website to enter in your leagues id to fill everything in
-    <br />- loading page (everything pops up at once)
-   <br /> - make team cards titles look better (less space between teamname and username)
+### League Data
+View comprehensive league statistics across multiple seasons, including:
+- Total wins and losses
+- Points for and points against
+- Playoff statistics
+- League championships
+
+This page provides an overview of franchise performance and allows you to compare teams across the history of the league.
+
+### Rules
+Displays the rules and settings specific to the selected fantasy football league.
+
+### History & Records
+Planned features. This section will eventually provide additional historical league information, milestones, and record tracking.
+
+## Example Statistic
+
+FantasyScannr goes beyond traditional fantasy football standings by calculating alternative performance metrics.
+
+For example, one statistic compares a team's points scored against the points scored by every other team in the league to calculate an alternative win total.
+
+This provides another perspective on team performance by showing how a team might have performed against the entire league rather than just its scheduled opponents.
+
+## Technologies Used
+
+- JavaScript
+- HTML
+- CSS
+- Sleeper API
+
+## Purpose
+
+FantasyScannr was developed as a personal project to explore API integration, data processing, and web development while creating a practical analytics tool for fantasy football enthusiasts.
+
+The project demonstrates experience working with external APIs, manipulating structured data, implementing custom statistical calculations, and presenting historical information through a web application.
