@@ -27,14 +27,6 @@ Displays the rules and settings specific to the selected fantasy football league
 ### History & Records
 Planned features. This section will eventually provide additional historical league information, milestones, and record tracking.
 
-## Example Statistic
-
-FantasyScannr goes beyond traditional fantasy football standings by calculating alternative performance metrics.
-
-For example, one statistic compares a team's points scored against the points scored by every other team in the league to calculate an alternative win total.
-
-This provides another perspective on team performance by showing how a team might have performed against the entire league rather than just its scheduled opponents.
-
 ## Technologies Used
 
 - JavaScript
