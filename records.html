@@ -1,47 +1,38 @@
+<!-- // AI_USED_FOR_THIS_PAGE -->
 <!DOCTYPE html>
 <html>
   <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="stylesheet" href="style.css">
     <link id="favicon" rel="icon" href="" type="image/png">
     <link href="https://fonts.googleapis.com/css2?family=Oswald&display=swap" rel="stylesheet">
-    <title> FantasyScannr </title>
-
+    <title>FantasyScannr Records</title>
+    <style>
+      #leagueDataContainer th, #leagueDataContainer td { padding: 6px; text-align: left; border-bottom: 1px solid var(--line); }
+      #leagueDataContainer table { width: 100%; border-collapse: collapse; }
+    </style>
   </head>
   <body>
     <div class="sub-page-title">
-      <a href="menu.html" class="title-link"> 
-            <img id="league-logo" src="" alt="MNFFL Logo" class="logo-icon"><span>MENU</span>
+      <a href="menu.html" class="title-link">
+        <img id="league-logo" src="" alt="MNFFL Logo" class="logo-icon"><span>MENU</span>
       </a>
     </div>
     <div class="sub-page-title">
-      <a href="menu.html"> 
-        <button class="menu2"> Home </button>
-      </a>
-      <a href="rosters.html"> 
-        <button class="menu2"> Rosters </button>  
-      </a>
-      <a href="headtohead.html"> 
-        <button class="menu2"> Head-To-Head </button>
-      </a>
-      <a href="data.html"> 
-        <button class="menu2"> League Data </button>
-      </a>
-      <a href="history.html">
-        <button class="menu2"> History </button>
-      </a>
-      <a href="rules.html"> 
-        <button class="menu2"> Rules </button>
-      </a>
+      <a href="menu.html"><button class="menu2">Home</button></a>
+      <a href="rosters.html"><button class="menu2">Rosters</button></a>
+      <a href="headtohead.html"><button class="menu2">Head-To-Head</button></a>
+      <a href="history.html"><button class="menu2">History</button></a>
+      <a href="records.html"><button class="menu2">Records</button></a>
+      <a href="rules.html"><button class="menu2">Rules</button></a>
     </div>
 
-    <main>
-        <h3 class="menu3">
-           Page not finished
-        </h3>
-    </main>
+    <h3 class="menu3">League Records</h3>
+    <p id="status">Loading league history…</p>
+    <div id="leagueDataContainer"></div>
 
-    <script src="js/main.js"> </script>
-    <script src="js/records.js"> </script>
+    <script src="js/main.js"></script>
+    <script src="js/records.js"></script>
   </body>
 </html>
-

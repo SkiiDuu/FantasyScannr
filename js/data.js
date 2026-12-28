@@ -122,6 +122,74 @@ function populatePlayoffStats(yearIdx, teamIdx, week, id) {
     }
 }
 
+/* ============================
+   TOTALS BY USER ID (AI USED TO ADD SECOND TABLE)
+   ============================ */
+
+function getUserTotals() {
+    const users = {};
+
+    // years run oldest → newest, so the latest username overwrites older ones
+    for (let yearIdx = 0; yearIdx < years.length; yearIdx++) {
+        const year = years[yearIdx];
+        const settings = leagueSettings[year].settings;
+        const numRosters = leagueSettings[year].total_rosters;
+
+        // regular season
+        for (let j = 0; j < numRosters; j++) {
+            const team = teams[j][year];
+            if (!team.ownerId) continue; // roster with no owner
+
+            const user = users[team.ownerId] ??= {
+                username: "Unknown User", seasons: 0, fpts: 0, fpts_against: 0,
+                wins: 0, losses: 0, playoffWins: 0, playoffLosses: 0, champWins: 0
+            };
+
+            if (team.displayName) user.username = team.displayName;
+            user.seasons += 1;
+            user.fpts += team.metadata.fpts;
+            if (!isNaN(team.metadata.fpts_against)) {
+                user.fpts_against += team.metadata.fpts_against;
+            }
+            user.wins += team.metadata.wins;
+            user.losses += team.metadata.losses;
+        }
+
+        // playoffs
+        for (let week = settings.playoff_week_start; week <= settings.leg; week++) {
+            const games = {};
+
+            for (let j = 0; j < numRosters; j++) {
+                const matchup = teams[j][year].matchups["week" + week];
+                const id = matchup.matchup_id;
+                if (id == null || id < 1 || id > 4) continue;
+                if (verifyPlayoffGame(week, id, settings.playoff_teams) != 0) continue;
+
+                games[id] ??= [];
+                games[id].push({ ownerId: teams[j][year].ownerId, points: matchup.points });
+            }
+
+            Object.values(games).forEach(game => {
+                if (game.length !== 2) return;
+
+                const [first, second] = game;
+                // same tie rule as the franchise table
+                const firstWon = !(second.points > first.points);
+                const winner = users[firstWon ? first.ownerId : second.ownerId];
+                const loser = users[firstWon ? second.ownerId : first.ownerId];
+
+                if (winner) {
+                    winner.playoffWins += 1;
+                    if (week == 17) winner.champWins += 1;
+                }
+                if (loser) loser.playoffLosses += 1;
+            });
+        }
+    }
+
+    return Object.values(users);
+}
+
 //AI used to create the display functions below
 
 /* ============================
@@ -133,6 +201,7 @@ function displayLeagueData() {
     container.innerHTML = "";
 
     container.appendChild(createTeamsTotalsTable());
+    container.appendChild(createUserTotalsTable());
 }
 
 /* ---------- TABLE HELPERS ---------- */
@@ -279,6 +348,44 @@ function createTeamsTotalsTable() {
     });
 
     wrapper.appendChild(createTable(headers, rows, 1));
+    return wrapper;
+}
+
+/* ---------- USER TOTALS TABLE ---------- */
+
+function createUserTotalsTable() {
+    const wrapper = document.createElement("div");
+    wrapper.className = "matchup-card";
+
+    const title = document.createElement("h3");
+    title.textContent = "All-Time User Totals";
+    wrapper.appendChild(title);
+
+    const headers = [
+        "User",
+        "Seasons",
+        "Points For",
+        "Points Against",
+        "Wins",
+        "Losses",
+        "Playoff W's",
+        "Playoff Games Played",
+        "Championships"
+    ];
+
+    const rows = getUserTotals().map(user => [
+        user.username,
+        user.seasons,
+        user.fpts,
+        user.fpts_against,
+        user.wins,
+        user.losses,
+        user.playoffWins,
+        user.playoffWins + user.playoffLosses,
+        user.champWins
+    ]);
+
+    wrapper.appendChild(createTable(headers, rows, 2)); // sort by Points For
     return wrapper;
 }
 
