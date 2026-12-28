@@ -123,7 +123,7 @@ function populatePlayoffStats(yearIdx, teamIdx, week, id) {
 }
 
 /* ============================
-   TOTALS BY USER ID (AI USED TO ADD SECOND TABLE)
+   TOTALS BY USER ID
    ============================ */
 
 function getUserTotals() {
@@ -145,6 +145,7 @@ function getUserTotals() {
                 wins: 0, losses: 0, playoffWins: 0, playoffLosses: 0, champWins: 0
             };
 
+            user.id = team.ownerId;
             if (team.displayName) user.username = team.displayName;
             user.seasons += 1;
             user.fpts += team.metadata.fpts;
@@ -190,6 +191,83 @@ function getUserTotals() {
     return Object.values(users);
 }
 
+/* ============================
+   VIKINGS PLAYERS ROSTERED
+   ============================ */
+
+const weeklyRosters = {}; // year -> roster index -> [{ week, id }]
+const vikingWeeks = {};   // year -> Set of "week-playerId" spent on the Vikings
+let vikingsLoaded = false;
+
+async function getJson(url) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${res.status} on ${url}`);
+    return res.json();
+}
+
+async function loadSeasonVikings(year) {
+    const league = leagueSettings[year];
+    const lastWeek = league.settings.last_scored_leg ?? league.settings.leg;
+    const weeks = Array.from({ length: lastWeek }, (_, i) => i + 1);
+    const positions = ["QB", "RB", "WR", "TE", "K", "DL", "LB", "DB"]
+        .map(p => `&position[]=${p}`).join("");
+
+    const [matchups, stats] = await Promise.all([
+        Promise.all(weeks.map(w => getJson(`https://api.sleeper.app/v1/league/${league.league_id}/matchups/${w}`))),
+        // undocumented endpoint: includes each player's NFL team that week
+        Promise.all(weeks.map(w => getJson(`https://api.sleeper.com/stats/nfl/${league.season}/${w}?season_type=regular${positions}`)))
+    ]);
+
+    // player_id -> { week: team }
+    const history = {};
+    stats.forEach((rows, i) => rows.forEach(row => {
+        if (row.team) (history[row.player_id] ??= {})[weeks[i]] = row.team;
+    }));
+
+    weeklyRosters[year] = {};
+    vikingWeeks[year] = new Set();
+    matchups.forEach((list, i) => list.forEach(m => {
+        const week = weeks[i];
+        const roster = weeklyRosters[year][m.roster_id - 1] ??= [];
+        (m.players ?? []).forEach(id => {
+            roster.push({ week, id });
+            const h = history[id];
+            if (!h) return;
+            // bye or injury week: use the nearest earlier week, otherwise the next one
+            const known = Object.keys(h).map(Number);
+            const earlier = known.filter(w => w <= week);
+            const nearest = earlier.length ? Math.max(...earlier) : Math.min(...known);
+            if (h[nearest] === "MIN") vikingWeeks[year].add(`${week}-${id}`);
+        });
+    }));
+}
+
+async function loadVikings() {
+    try {
+        for (const year of years) await loadSeasonVikings(year);
+
+        vikingsLoaded = true;
+    } catch (err) {
+        console.error("Couldn't load Vikings data:", err);
+    }
+}
+
+// number of different players rostered while they were on the Vikings
+function countVikings(isMatch) {
+    if (!vikingsLoaded) return "N/A";
+
+    const unique = new Set();
+    years.forEach(year => {
+        for (let j = 0; j < leagueSettings[year].total_rosters; j++) {
+            if (!isMatch(teams[j][year], j)) continue;
+            (weeklyRosters[year][j] ?? []).forEach(({ week, id }) => {
+                if (vikingWeeks[year].has(`${week}-${id}`)) unique.add(id);
+            });
+        }
+    });
+    return unique.size;
+}
+
 //AI used to create the display functions below
 
 /* ============================
@@ -210,6 +288,7 @@ function createTable(headers, rows, defaultSort = 0) {
     const table = document.createElement("table");
     table.style.width = "100%";
     table.style.borderCollapse = "collapse";
+    table.style.tableLayout = "fixed"; // same column widths in every table
 
     const thead = document.createElement("thead");
     const headerRow = document.createElement("tr");
@@ -223,6 +302,8 @@ function createTable(headers, rows, defaultSort = 0) {
         th.style.color = "white";
         th.style.textAlign = "left";
         th.style.boxSizing = "border-box";
+        th.style.width = idx === 0 ? "23%" : idx === headers.length - 1 ? "14%" : "9%";
+        th.style.overflowWrap = "break-word";
 
 
         let asc = true;
@@ -247,6 +328,7 @@ function createTable(headers, rows, defaultSort = 0) {
             td.style.padding = "6px";
             td.style.borderBottom = "1px solid #333";
             td.style.color = "#ccc";
+            td.style.overflowWrap = "break-word";
             tr.appendChild(td);
         });
         tbody.appendChild(tr);
@@ -302,7 +384,8 @@ function createTeamsTotalsTable() {
         "Losses",
         "Playoff W's",
         "Playoff Games Played",
-        "Championships"
+        "Championships",
+        "Vikings Players"
     ];
 
     const rows = teamsTotals.map(team => {
@@ -343,7 +426,8 @@ function createTeamsTotalsTable() {
             team.losses,
             team.playoffWins,
             team.playoffWins + team.playoffLosses,
-            team.champWins
+            team.champWins,
+            countVikings((t, j) => j === idx)
         ];
     });
 
@@ -363,29 +447,29 @@ function createUserTotalsTable() {
 
     const headers = [
         "User",
-        "Seasons",
         "Points For",
         "Points Against",
         "Wins",
         "Losses",
         "Playoff W's",
         "Playoff Games Played",
-        "Championships"
+        "Championships",
+        "Vikings Players"
     ];
 
     const rows = getUserTotals().map(user => [
         user.username,
-        user.seasons,
         user.fpts,
         user.fpts_against,
         user.wins,
         user.losses,
         user.playoffWins,
         user.playoffWins + user.playoffLosses,
-        user.champWins
+        user.champWins,
+        countVikings(t => t.ownerId === user.id)
     ]);
 
-    wrapper.appendChild(createTable(headers, rows, 2)); // sort by Points For
+    wrapper.appendChild(createTable(headers, rows, 1)); // sort by Points For
     return wrapper;
 }
 
@@ -407,6 +491,7 @@ async function main() {
     await getTotalsData();
     await getYearsAvgs();
     await fillShortYears();
+    await loadVikings();
     displayLeagueData();
     //console.log(oppList);
 }

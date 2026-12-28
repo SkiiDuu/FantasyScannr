@@ -1,4 +1,4 @@
-// AI_USED_TO_MAKE_THIS_PAGE// League records by user_id. Wrapped so nothing collides with main.js.
+// League records by user_id. Wrapped so nothing collides with main.js.
 (() => {
 const API = "https://api.sleeper.app/v1";
 const TOP = 3;
@@ -15,9 +15,9 @@ const users = {};                 // user_id -> totals
 const games = [];                 // one entry per user per game
 const seasons = [];               // one entry per user per season
 const starts = [];                // one entry per started player per game
-const seenTrades = new Set();
+const seenMoves = new Set();
 
-const user = id => users[id] ??= { id, name: "Unknown", wins: 0, losses: 0, ties: 0, trades: 0, titles: 0, seasons: 0 };
+const user = id => users[id] ??= { id, name: "Unknown", wins: 0, losses: 0, ties: 0, trades: 0, titles: 0, seasons: 0, waivers: 0, freeAgents: 0 };
 
 // Which weeks belong to a winners-bracket round
 function roundWeeks(settings, r, maxRound) {
@@ -47,12 +47,16 @@ async function loadSeason(league) {
         if (r.owner_id) { owner[r.roster_id] = r.owner_id; user(r.owner_id); }
     });
 
-    // trades
+    // trades, waiver claims and free agent pickups
     const tradeWeeks = await Promise.all(range(1, 18).map(w => get(`/league/${id}/transactions/${w}`)));
     tradeWeeks.flat().forEach(t => {
-        if (t.type !== "trade" || t.status !== "complete" || seenTrades.has(t.transaction_id)) return;
-        seenTrades.add(t.transaction_id);
-        t.roster_ids.forEach(r => { if (owner[r]) users[owner[r]].trades++; });
+        if (t.status !== "complete" || seenMoves.has(t.transaction_id)) return; // skips failed claims
+        seenMoves.add(t.transaction_id);
+        const field = t.type === "trade" ? "trades"
+            : t.type === "waiver" ? "waivers"
+            : t.type === "free_agent" && t.adds ? "freeAgents" // drop-only moves don't count
+            : null;
+        if (field) t.roster_ids.forEach(r => { if (owner[r]) users[owner[r]][field]++; });
     });
 
     // championship path only (no consolation or placement games)
@@ -244,6 +248,9 @@ async function render() {
 
     addTable("Most trades, all time", ["User", "Trades", "Seasons played"],
         sorted(u => u.trades).map(u => [{ uid: u.id }, u.trades, u.seasons])); // full list
+    addTable("Waiver wire transactions, all time", ["User", "Total", "Seasons played"],
+        sorted(u => u.waivers + u.freeAgents).map(u =>
+            [{ uid: u.id }, u.waivers + u.freeAgents, u.seasons]));
     userTable("Championships", "Titles", u => u.titles);
 
     const pct = u => (u.wins + u.ties / 2) / (u.wins + u.losses + u.ties) || 0;
