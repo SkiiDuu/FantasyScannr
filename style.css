@@ -108,10 +108,10 @@ a:focus-visible, button:focus-visible, select:focus-visible {
 .menu-rosters { background-image: url('assets/teams2.png'); }
 .menu-data { background-image: url('assets/stats 2.png'); }
 .menu-records { background-image: url('assets/records.png'); }
-.menu-history { background-image: url('assets/history.png'); }
+.menu-players { background-image: url('assets/rosters2.png'); }
 
 .menu-head-to-head, .menu-rules, .menu-rosters,
-.menu-data, .menu-records, .menu-history, .bannerText {
+.menu-data, .menu-records, .menu-players, .bannerText {
   text-shadow: 0 0 6px #000, 0 2px 8px #000, 0 0 14px #000;
 }
 

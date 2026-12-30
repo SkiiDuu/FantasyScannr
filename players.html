@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="style.css">
+    <link id="favicon" rel="icon" href="" type="image/png">
+    <link href="https://fonts.googleapis.com/css2?family=Oswald&display=swap" rel="stylesheet">
+    <title>FantasyScannr Players</title>
+    <style>
+      #leagueDataContainer table { width: 100%; border-collapse: collapse; }
+      #leagueDataContainer th, #leagueDataContainer td { padding: 6px; text-align: left; border-bottom: 1px solid var(--line); }
+      #search { width: 340px; max-width: 100%; }
+    </style>
+  </head>
+  <body>
+    <div class="sub-page-title">
+      <a href="menu.html" class="title-link">
+        <img id="league-logo" src="" alt="League Logo" class="logo-icon"><span>MENU</span>
+      </a>
+    </div>
+    <div class="sub-page-title">
+      <a href="menu.html"><button class="menu2">Home</button></a>
+      <a href="rosters.html"><button class="menu2">Rosters</button></a>
+      <a href="headtohead.html"><button class="menu2">Head-To-Head</button></a>
+      <a href="records.html"><button class="menu2">Records</button></a>
+      <a href="players.html"><button class="menu2">Players</button></a>
+      <a href="rules.html"><button class="menu2">Rules</button></a>
+    </div>
+
+    <h3 class="menu3">Player History</h3>
+    <input id="search" class="h2h-dropdown" list="playerList" placeholder="Type a player's name" disabled>
+    <datalist id="playerList"></datalist>
+    <p id="status">Loading league history…</p>
+    <div id="leagueDataContainer"></div>
+
+    <script src="js/main.js"></script>
+    <script src="js/players.js"></script>
+  </body>
+</html>
