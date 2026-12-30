@@ -192,80 +192,31 @@ function getUserTotals() {
 }
 
 /* ============================
-   VIKINGS PLAYERS ROSTERED
+   CHAMPIONS FROM SLEEPER'S BRACKET
    ============================ */
 
-const weeklyRosters = {}; // year -> roster index -> [{ week, id }]
-const vikingWeeks = {};   // year -> Set of "week-playerId" spent on the Vikings
-let vikingsLoaded = false;
+let champions = null; // year -> champion's roster index
 
-async function getJson(url) {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`${res.status} on ${url}`);
-    return res.json();
-}
-
-async function loadSeasonVikings(year) {
-    const league = leagueSettings[year];
-    const lastWeek = league.settings.last_scored_leg ?? league.settings.leg;
-    const weeks = Array.from({ length: lastWeek }, (_, i) => i + 1);
-    const positions = ["QB", "RB", "WR", "TE", "K", "DL", "LB", "DB"]
-        .map(p => `&position[]=${p}`).join("");
-
-    const [matchups, stats] = await Promise.all([
-        Promise.all(weeks.map(w => getJson(`https://api.sleeper.app/v1/league/${league.league_id}/matchups/${w}`))),
-        // undocumented endpoint: includes each player's NFL team that week
-        Promise.all(weeks.map(w => getJson(`https://api.sleeper.com/stats/nfl/${league.season}/${w}?season_type=regular${positions}`)))
-    ]);
-
-    // player_id -> { week: team }
-    const history = {};
-    stats.forEach((rows, i) => rows.forEach(row => {
-        if (row.team) (history[row.player_id] ??= {})[weeks[i]] = row.team;
-    }));
-
-    weeklyRosters[year] = {};
-    vikingWeeks[year] = new Set();
-    matchups.forEach((list, i) => list.forEach(m => {
-        const week = weeks[i];
-        const roster = weeklyRosters[year][m.roster_id - 1] ??= [];
-        (m.players ?? []).forEach(id => {
-            roster.push({ week, id });
-            const h = history[id];
-            if (!h) return;
-            // bye or injury week: use the nearest earlier week, otherwise the next one
-            const known = Object.keys(h).map(Number);
-            const earlier = known.filter(w => w <= week);
-            const nearest = earlier.length ? Math.max(...earlier) : Math.min(...known);
-            if (h[nearest] === "MIN") vikingWeeks[year].add(`${week}-${id}`);
-        });
-    }));
-}
-
-async function loadVikings() {
+async function loadChampions() {
     try {
-        for (const year of years) await loadSeasonVikings(year);
-
-        vikingsLoaded = true;
+        const found = {};
+        for (const year of years) {
+            const res = await fetch(`https://api.sleeper.app/v1/league/${leagueSettings[year].league_id}/winners_bracket`);
+            if (!res.ok) throw new Error(`${year}: ${res.status}`);
+            const title = (await res.json() ?? []).find(m => m.p === 1); // 1st place game
+            if (title?.w) found[year] = title.w - 1;
+        }
+        champions = found;
     } catch (err) {
-        console.error("Couldn't load Vikings data:", err);
+        console.error("Couldn't load champions:", err);
     }
 }
 
-// number of different players rostered while they were on the Vikings
-function countVikings(isMatch) {
-    if (!vikingsLoaded) return "N/A";
-
-    const unique = new Set();
-    years.forEach(year => {
-        for (let j = 0; j < leagueSettings[year].total_rosters; j++) {
-            if (!isMatch(teams[j][year], j)) continue;
-            (weeklyRosters[year][j] ?? []).forEach(({ week, id }) => {
-                if (vikingWeeks[year].has(`${week}-${id}`)) unique.add(id);
-            });
-        }
-    });
-    return unique.size;
+// replaces the week 17 count; isMatch picks a franchise or a user
+function countTitles(isMatch) {
+    if (!champions) return "N/A";
+    return Object.entries(champions)
+        .filter(([year, idx]) => isMatch(teams[idx][year], idx)).length;
 }
 
 //AI used to create the display functions below
@@ -302,7 +253,7 @@ function createTable(headers, rows, defaultSort = 0) {
         th.style.color = "white";
         th.style.textAlign = "left";
         th.style.boxSizing = "border-box";
-        th.style.width = idx === 0 ? "23%" : idx === headers.length - 1 ? "14%" : "9%";
+        th.style.width = idx === 0 ? "30%" : "10%";
         th.style.overflowWrap = "break-word";
 
 
@@ -384,8 +335,7 @@ function createTeamsTotalsTable() {
         "Losses",
         "Playoff W's",
         "Playoff Games Played",
-        "Championships",
-        "Vikings Players"
+        "Championships"
     ];
 
     const rows = teamsTotals.map(team => {
@@ -426,8 +376,7 @@ function createTeamsTotalsTable() {
             team.losses,
             team.playoffWins,
             team.playoffWins + team.playoffLosses,
-            team.champWins,
-            countVikings((t, j) => j === idx)
+            countTitles((t, j) => j === idx)
         ];
     });
 
@@ -453,8 +402,7 @@ function createUserTotalsTable() {
         "Losses",
         "Playoff W's",
         "Playoff Games Played",
-        "Championships",
-        "Vikings Players"
+        "Championships"
     ];
 
     const rows = getUserTotals().map(user => [
@@ -465,8 +413,7 @@ function createUserTotalsTable() {
         user.losses,
         user.playoffWins,
         user.playoffWins + user.playoffLosses,
-        user.champWins,
-        countVikings(t => t.ownerId === user.id)
+        countTitles(t => t.ownerId === user.id)
     ]);
 
     wrapper.appendChild(createTable(headers, rows, 1)); // sort by Points For
@@ -491,7 +438,7 @@ async function main() {
     await getTotalsData();
     await getYearsAvgs();
     await fillShortYears();
-    await loadVikings();
+    await loadChampions();
     displayLeagueData();
     //console.log(oppList);
 }

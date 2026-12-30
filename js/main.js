@@ -1,4 +1,4 @@
-let currentYearID = '1312531385587630080';
+let currentYearID = localStorage.getItem("leagueID") || "1312531385587630080";
 let numWeeks = 17; 
 let numOfTeams = 0;
 let yearIDs = [];
